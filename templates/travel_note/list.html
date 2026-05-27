@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}游记社区 - 智能旅游服务平台{% endblock %}
+
+{% block content %}
+<div class="page-header text-center">
+    <h2><i class="bi bi-journal-richtext me-2"></i>游记社区</h2>
+    <p>分享旅行故事，发现精彩攻略</p>
+</div>
+<div class="container py-4" style="position:relative;z-index:2;margin-top:-30px;">
+    <div class="glass-panel p-3 mb-4">
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <ul class="nav nav-tabs mb-0 border-0" id="noteTabs">
+                <li class="nav-item"><a class="nav-link active" href="#" onclick="switchTab('all',this)"><i class="bi bi-grid me-1"></i>全部游记</a></li>
+                <li class="nav-item"><a class="nav-link" href="#" onclick="switchTab('my',this)"><i class="bi bi-person me-1"></i>我的游记</a></li>
+            </ul>
+            <a href="/travel_note/create" class="btn btn-primary"><i class="bi bi-pen me-1"></i>发布游记</a>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="position-relative">
+                <i class="bi bi-search position-absolute" style="left:14px;top:50%;transform:translateY(-50%);color:var(--text-muted);"></i>
+                <input type="text" class="form-control" id="keyword" placeholder="搜索游记标题..." style="padding-left:40px;" onkeydown="if(event.key==='Enter')loadNotes(1)">
+            </div>
+        </div>
+    </div>
+
+    <div id="notesList"></div>
+    <div class="mt-4" id="pagination"></div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let userOnly = '0';
+
+function switchTab(tab, el) {
+    document.querySelectorAll('#noteTabs .nav-link').forEach(a => a.classList.remove('active'));
+    el.classList.add('active');
+    userOnly = tab === 'my' ? '1' : '0';
+    loadNotes(1);
+}
+
+function loadNotes(page) {
+    const kw = document.getElementById('keyword').value;
+    fetch(`/api/travel_note?page=${page}&per_page=10&keyword=${kw}&user_only=${userOnly}`)
+        .then(r => r.json()).then(res => {
+            if (res.code === 200) {
+                const d = res.data;
+                document.getElementById('notesList').innerHTML = d.items.length ? d.items.map(n => `
+                    <div class="card mb-3 shadow-sm note-card" onclick="location.href='/travel_note/${n.id}'">
+                        <div class="card-body">
+                            <div class="d-flex align-items-center mb-2">
+                                <img src="${n.author_avatar || '/static/images/default_avatar.svg'}" class="rounded-circle me-2" width="36" height="36">
+                                <div>
+                                    <strong>${n.author_name}</strong>
+                                    <small class="text-muted d-block">${n.created_at}</small>
+                                </div>
+                                ${n.status === 'pending' ? '<span class=\"badge bg-warning ms-auto\">待审核</span>' : ''}
+                                ${n.status === 'rejected' ? '<span class=\"badge bg-danger ms-auto\">未通过</span>' : ''}
+                            </div>
+                            <h5 class="card-title">${n.title}</h5>
+                            <p class="card-text text-muted">${n.content.substring(0, 150)}...</p>
+                            ${n.images.length ? `<div class="d-flex gap-2 mb-2">${n.images.slice(0,3).map(img => `<img src="${img}" class="rounded" style="width:100px;height:70px;object-fit:cover;">`).join('')}</div>` : ''}
+                            <div class="d-flex text-muted small">
+                                <span class="me-3"><i class="bi bi-eye me-1"></i>${n.view_count}</span>
+                                <span><i class="bi bi-chat-dots me-1"></i>${n.comment_count}</span>
+                            </div>
+                        </div>
+                    </div>
+                `).join('') : '<div class="text-center text-muted py-5">暂无游记</div>';
+                document.getElementById('pagination').innerHTML = buildPagination(d.current_page, d.pages, 'loadNotes');
+            }
+        });
+}
+
+document.addEventListener('DOMContentLoaded', function() { loadNotes(1); });
+</script>
+{% endblock %}

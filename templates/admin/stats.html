@@ -1,0 +1,95 @@
+{% extends "admin/base.html" %}
+{% block title %}数据统计{% endblock %}
+{% block content %}
+<h3 class="fw-bold mb-4"><i class="bi bi-bar-chart me-2"></i>数据统计</h3>
+<div class="row g-4 mb-4" id="statsOverview"></div>
+<div class="row g-4">
+    <div class="col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-header fw-bold">每日用户注册数统计（近14天）</div>
+            <div class="card-body" style="height:320px;"><canvas id="regChart"></canvas></div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-header fw-bold">热门景点访问量TOP10</div>
+            <div class="card-body" style="height:320px;"><canvas id="hotChart"></canvas></div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-header fw-bold">每日游记发布量统计（近14天）</div>
+            <div class="card-body" style="height:320px;"><canvas id="noteChart"></canvas></div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-header fw-bold">平台数据概览</div>
+            <div class="card-body" style="height:320px;"><canvas id="overviewChart"></canvas></div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script src="https://cdn.bootcdn.net/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script>
+function initCharts() {
+    if (typeof Chart === 'undefined') {
+        setTimeout(initCharts, 200);
+        return;
+    }
+
+    fetch('/api/admin/stats/overview').then(r=>r.json()).then(res=>{
+        if(res.code===200){
+            const d=res.data;
+            const items=[
+                {label:'用户数',value:d.user_count,icon:'bi-people',color:'#3498db'},
+                {label:'景点数',value:d.scenic_count,icon:'bi-geo-alt',color:'#2ecc71'},
+                {label:'酒店数',value:d.hotel_count,icon:'bi-building',color:'#e74c3c'},
+                {label:'美食数',value:d.food_count,icon:'bi-cup-hot',color:'#f39c12'},
+                {label:'游记数',value:d.note_count,icon:'bi-journal',color:'#9b59b6'},
+                {label:'订单数',value:d.order_count,icon:'bi-cart',color:'#1abc9c'}
+            ];
+            document.getElementById('statsOverview').innerHTML=items.map(it=>`
+                <div class="col-md-4 col-lg-2"><div class="card text-center p-3 shadow-sm border-0" style="border-left:4px solid ${it.color} !important;">
+                    <i class="bi ${it.icon} fs-3" style="color:${it.color};"></i>
+                    <h4 class="fw-bold mt-2 mb-0">${it.value}</h4>
+                    <small class="text-muted">${it.label}</small>
+                </div></div>
+            `).join('');
+            new Chart(document.getElementById('overviewChart'),{
+                type:'doughnut',
+                data:{labels:['用户','景点','酒店','美食','游记','订单'],datasets:[{data:[d.user_count,d.scenic_count,d.hotel_count,d.food_count,d.note_count,d.order_count],backgroundColor:['#3498db','#2ecc71','#e74c3c','#f39c12','#9b59b6','#1abc9c'],borderWidth:2}]},
+                options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right'}}}
+            });
+        }
+    });
+
+    fetch('/api/admin/stats/daily_register?days=14').then(r=>r.json()).then(res=>{
+        if(res.code===200) new Chart(document.getElementById('regChart'),{
+            type:'line',
+            data:{labels:res.data.map(d=>d.date),datasets:[{label:'注册人数',data:res.data.map(d=>d.count),borderColor:'#3498db',backgroundColor:'rgba(52,152,219,0.15)',fill:true,tension:0.4,pointRadius:4,pointBackgroundColor:'#3498db'}]},
+            options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true}},scales:{y:{beginAtZero:true,ticks:{stepSize:1,callback:function(v){if(Number.isInteger(v))return v;}}}}}
+        });
+    });
+
+    fetch('/api/admin/stats/hot_scenic?limit=10').then(r=>r.json()).then(res=>{
+        if(res.code===200) new Chart(document.getElementById('hotChart'),{
+            type:'bar',
+            data:{labels:res.data.map(d=>d.name),datasets:[{label:'访问量',data:res.data.map(d=>d.visit_count),backgroundColor:['#e74c3c','#e67e22','#f1c40f','#2ecc71','#1abc9c','#3498db','#9b59b6','#34495e','#95a5a6','#7f8c8d']}]},
+            options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}}}
+        });
+    });
+
+    fetch('/api/admin/stats/daily_notes?days=14').then(r=>r.json()).then(res=>{
+        if(res.code===200) new Chart(document.getElementById('noteChart'),{
+            type:'bar',
+            data:{labels:res.data.map(d=>d.date),datasets:[{label:'游记数',data:res.data.map(d=>d.count),backgroundColor:'rgba(46,204,113,0.7)',borderColor:'#2ecc71',borderWidth:1}]},
+            options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true}},scales:{y:{beginAtZero:true,ticks:{stepSize:1,callback:function(v){if(Number.isInteger(v))return v;}}}}}
+        });
+    });
+}
+
+document.addEventListener('DOMContentLoaded', initCharts);
+</script>
+{% endblock %}

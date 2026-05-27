@@ -1,0 +1,47 @@
+{% extends "admin/base.html" %}
+{% block title %}景点管理{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h3 class="fw-bold"><i class="bi bi-geo-alt me-2"></i>景点管理</h3>
+    <button class="btn btn-primary" onclick="showAdd()"><i class="bi bi-plus-lg me-1"></i>添加景点</button>
+</div>
+<div class="row mb-3"><div class="col-md-4"><div class="input-group"><input type="text" class="form-control" id="keyword" placeholder="搜索景点..."><button class="btn btn-primary" onclick="load(1)"><i class="bi bi-search"></i></button></div></div></div>
+<div class="card shadow-sm"><div class="card-body p-0"><table class="table table-hover mb-0"><thead class="table-light"><tr><th>ID</th><th>名称</th><th>分类</th><th>省份</th><th>城市</th><th>价格</th><th>评分</th><th>访问量</th><th>状态</th><th>操作</th></tr></thead><tbody id="tb"></tbody></table></div></div>
+<div class="mt-3" id="pg"></div>
+<div class="modal fade" id="formModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title" id="modalTitle">添加景点</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">
+        <input type="hidden" id="editId">
+        <div class="mb-2"><label class="form-label">名称</label><input type="text" class="form-control" id="f_name"></div>
+        <div class="mb-2"><label class="form-label">分类</label><input type="text" class="form-control" id="f_category" value="自然风光"></div>
+        <div class="row mb-2"><div class="col"><label class="form-label">省份</label><input type="text" class="form-control" id="f_province"></div><div class="col"><label class="form-label">城市</label><input type="text" class="form-control" id="f_city"></div></div>
+        <div class="mb-2"><label class="form-label">地址</label><input type="text" class="form-control" id="f_address"></div>
+        <div class="row mb-2"><div class="col"><label class="form-label">价格</label><input type="number" class="form-control" id="f_price" value="0"></div><div class="col"><label class="form-label">评分</label><input type="number" class="form-control" id="f_rating" value="5" step="0.1" max="5"></div></div>
+        <div class="mb-2"><label class="form-label">图片URL</label><input type="text" class="form-control" id="f_image"></div>
+        <div class="mb-2"><label class="form-label">描述</label><textarea class="form-control" id="f_desc" rows="3"></textarea></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-primary" onclick="save()">保存</button></div>
+</div></div></div>
+{% endblock %}
+{% block extra_js %}
+<script>
+function load(p){
+    fetch(`/api/admin/scenic?page=${p}&per_page=10&keyword=${document.getElementById('keyword').value}`).then(r=>r.json()).then(res=>{
+        if(res.code===200){const d=res.data;
+        document.getElementById('tb').innerHTML=d.items.map(s=>`<tr><td>${s.id}</td><td>${s.name}</td><td>${s.category}</td><td>${s.province}</td><td>${s.city}</td><td>${s.price}</td><td>${s.rating}</td><td>${s.visit_count}</td><td><span class="badge ${s.is_active?'bg-success':'bg-secondary'}">${s.is_active?'上架':'下架'}</span></td><td><button class="btn btn-sm btn-outline-primary me-1" onclick='edit(${JSON.stringify(s)})'>编辑</button><button class="btn btn-sm btn-outline-danger" onclick="del(${s.id})">删除</button></td></tr>`).join('');
+        document.getElementById('pg').innerHTML=buildPg(d.current_page,d.pages);}
+    });
+}
+function showAdd(){document.getElementById('modalTitle').textContent='添加景点';document.getElementById('editId').value='';['f_name','f_category','f_province','f_city','f_address','f_image','f_desc'].forEach(id=>document.getElementById(id).value='');document.getElementById('f_category').value='自然风光';document.getElementById('f_price').value=0;document.getElementById('f_rating').value=5;new bootstrap.Modal(document.getElementById('formModal')).show();}
+function edit(s){document.getElementById('modalTitle').textContent='编辑景点';document.getElementById('editId').value=s.id;document.getElementById('f_name').value=s.name;document.getElementById('f_category').value=s.category;document.getElementById('f_province').value=s.province;document.getElementById('f_city').value=s.city;document.getElementById('f_address').value=s.address;document.getElementById('f_price').value=s.price;document.getElementById('f_rating').value=s.rating;document.getElementById('f_image').value=s.image_url;document.getElementById('f_desc').value=s.description;new bootstrap.Modal(document.getElementById('formModal')).show();}
+function save(){
+    const id=document.getElementById('editId').value;
+    const data={name:document.getElementById('f_name').value,category:document.getElementById('f_category').value,province:document.getElementById('f_province').value,city:document.getElementById('f_city').value,address:document.getElementById('f_address').value,price:parseFloat(document.getElementById('f_price').value),rating:parseFloat(document.getElementById('f_rating').value),image_url:document.getElementById('f_image').value,description:document.getElementById('f_desc').value};
+    const url=id?`/api/admin/scenic/${id}`:'/api/admin/scenic';
+    fetch(url,{method:id?'PUT':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}).then(r=>r.json()).then(res=>{if(res.code===200){bootstrap.Modal.getInstance(document.getElementById('formModal')).hide();load(1);}else alert(res.msg);});
+}
+function del(id){if(confirm('确定删除？'))fetch(`/api/admin/scenic/${id}`,{method:'DELETE'}).then(r=>r.json()).then(()=>load(1));}
+function buildPg(c,t){if(t<=1)return '';let h='<nav><ul class="pagination">';h+=`<li class="page-item ${c<=1?'disabled':''}"><a class="page-link" href="#" onclick="load(${c-1});return false;">上一页</a></li>`;for(let i=1;i<=t;i++){if(i===1||i===t||(i>=c-2&&i<=c+2))h+=`<li class="page-item ${i===c?'active':''}"><a class="page-link" href="#" onclick="load(${i});return false;">${i}</a></li>`;}h+=`<li class="page-item ${c>=t?'disabled':''}"><a class="page-link" href="#" onclick="load(${c+1});return false;">下一页</a></li></ul></nav>`;return h;}
+document.addEventListener('DOMContentLoaded',()=>load(1));
+</script>
+{% endblock %}

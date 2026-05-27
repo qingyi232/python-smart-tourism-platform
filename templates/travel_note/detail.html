@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}游记详情 - 智能旅游服务平台{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow">
+                <div class="card-body p-4">
+                    <div class="d-flex align-items-center mb-3">
+                        <img id="authorAvatar" src="" class="rounded-circle me-2" width="48" height="48">
+                        <div>
+                            <strong id="authorName"></strong>
+                            <small class="text-muted d-block" id="noteDate"></small>
+                        </div>
+                        <div class="ms-auto">
+                            <span class="text-muted small"><i class="bi bi-eye me-1"></i><span id="viewCount"></span></span>
+                        </div>
+                    </div>
+                    <h2 id="noteTitle" class="fw-bold mb-3"></h2>
+                    <div id="noteImages" class="mb-3"></div>
+                    <div id="noteContent" class="mb-4" style="white-space: pre-wrap;"></div>
+                </div>
+            </div>
+
+            <div class="card shadow mt-4">
+                <div class="card-body p-4">
+                    <h5 class="fw-bold mb-3"><i class="bi bi-chat-dots me-1"></i>评论</h5>
+                    <div id="commentForm" style="display:none;" class="mb-4">
+                        <textarea class="form-control mb-2" id="commentContent" rows="3" placeholder="写下你的评论..."></textarea>
+                        <button class="btn btn-primary btn-sm" onclick="submitComment()">发表评论</button>
+                    </div>
+                    <div id="commentList"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    fetch('/api/travel_note/{{note_id}}').then(r => r.json()).then(res => {
+        if (res.code === 200) {
+            const d = res.data;
+            document.getElementById('authorAvatar').src = d.author_avatar || '/static/images/default_avatar.svg';
+            document.getElementById('authorName').textContent = d.author_name;
+            document.getElementById('noteDate').textContent = d.created_at;
+            document.getElementById('noteTitle').textContent = d.title;
+            document.getElementById('noteContent').textContent = d.content;
+            document.getElementById('viewCount').textContent = d.view_count;
+            if (d.images && d.images.length) {
+                document.getElementById('noteImages').innerHTML = d.images.map(img =>
+                    `<img src="${img}" class="img-fluid rounded mb-2 me-2" style="max-height:300px;">`
+                ).join('');
+            }
+            renderComments(d.comments || []);
+        }
+    });
+
+    fetch('/api/auth/current_user').then(r => r.json()).then(res => {
+        if (res.code === 200) document.getElementById('commentForm').style.display = '';
+    });
+});
+
+function renderComments(comments) {
+    document.getElementById('commentList').innerHTML = comments.length ? comments.map(c => `
+        <div class="d-flex mb-3 pb-3 border-bottom">
+            <img src="${c.author_avatar || '/static/images/default_avatar.svg'}" class="rounded-circle me-2" width="36" height="36">
+            <div class="flex-grow-1">
+                <div class="d-flex justify-content-between">
+                    <strong class="small">${c.author_name}</strong>
+                    <small class="text-muted">${c.created_at}</small>
+                </div>
+                <p class="mb-0 small">${c.content}</p>
+            </div>
+        </div>
+    `).join('') : '<p class="text-muted text-center">暂无评论</p>';
+}
+
+function submitComment() {
+    const content = document.getElementById('commentContent').value.trim();
+    if (!content) return;
+    fetch('/api/comment', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({travel_note_id: {{note_id}}, content: content})
+    }).then(r => r.json()).then(res => {
+        if (res.code === 200) {
+            document.getElementById('commentContent').value = '';
+            location.reload();
+        } else alert(res.msg);
+    });
+}
+</script>
+{% endblock %}

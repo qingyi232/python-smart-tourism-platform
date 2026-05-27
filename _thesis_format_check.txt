@@ -1,0 +1,48 @@
+=== template heading: #184 '4.3.1 概念结构设计' style=Normal align=LEFT (0) ===
+  run#0: {'text_preview': '4.3.1 概念结构设计', 'bold': None, 'italic': None, 'font_name': '黑体', 'font_size_pt': 12.0, 'color': None}
+
+=== new subsection: #209 '5.2.1 用户注册与登录' style=Normal align=LEFT (0) ===
+  run#0: {'text_preview': '5.2.1 用户注册与登录', 'bold': None, 'italic': None, 'font_name': '黑体', 'font_size_pt': 12.0, 'color': None}
+
+=== new subsection: #216 '5.2.2 景点浏览、收藏与预订' style=Normal align=LEFT (0) ===
+  run#0: {'text_preview': '5.2.2 景点浏览、收藏与预订', 'bold': None, 'italic': None, 'font_name': '黑体', 'font_size_pt': 12.0, 'color': None}
+
+=== new subsection: #221 '5.2.3 游记社区与智能推荐' style=Normal align=LEFT (0) ===
+  run#0: {'text_preview': '5.2.3 游记社区与智能推荐', 'bold': None, 'italic': None, 'font_name': '黑体', 'font_size_pt': 12.0, 'color': None}
+
+=== new subsection: #230 '5.2.4 用户主要界面展示' style=Normal align=LEFT (0) ===
+  run#0: {'text_preview': '5.2.4 用户主要界面展示', 'bold': None, 'italic': None, 'font_name': '黑体', 'font_size_pt': 12.0, 'color': None}
+
+=== new subsection: #248 '5.2.5 智能推荐与个人中心界面' style=Normal align=LEFT (0) ===
+  run#0: {'text_preview': '5.2.5 智能推荐与个人中心界面', 'bold': None, 'italic': None, 'font_name': '黑体', 'font_size_pt': 12.0, 'color': None}
+
+=== new subsection: #262 '5.3.1 管理后台总览与仪表盘' style=Normal align=LEFT (0) ===
+  run#0: {'text_preview': '5.3.1 管理后台总览与仪表盘', 'bold': None, 'italic': None, 'font_name': '黑体', 'font_size_pt': 12.0, 'color': None}
+
+=== new subsection: #296 '5.3.5 数据统计与可视化' style=Normal align=LEFT (0) ===
+  run#0: {'text_preview': '5.3.5 数据统计与可视化', 'bold': None, 'italic': None, 'font_name': '黑体', 'font_size_pt': 12.0, 'color': None}
+
+=== fig caption: #176 '图4-2 系统功能模块图' style=Normal align=CENTER (1) ===
+  run#0: {'text_preview': '图4-2 系统功能模块图', 'bold': None, 'italic': None, 'font_name': '黑体', 'font_size_pt': None, 'color': None}
+  run#1: {'text_preview': '', 'bold': None, 'italic': None, 'font_name': '宋体', 'font_size_pt': 12.0, 'color': None}
+
+=== moved fig caption: #178 '图4-3 用户登录流程图' style=Normal align=CENTER (1) ===
+  run#0: {'text_preview': '图4-3 用户登录流程图', 'bold': None, 'italic': None, 'font_name': '黑体', 'font_size_pt': None, 'color': None}
+
+=== moved fig caption: #180 '图4-4 景点/酒店预订流程图' style=Normal align=CENTER (1) ===
+  run#0: {'text_preview': '图4-4 景点/酒店预订流程图', 'bold': None, 'italic': None, 'font_name': '黑体', 'font_size_pt': None, 'color': None}
+
+=== moved fig caption: #182 '图4-5 智能推荐算法流程图' style=Normal align=CENTER (1) ===
+  run#0: {'text_preview': '图4-5 智能推荐算法流程图', 'bold': None, 'italic': None, 'font_name': '黑体', 'font_size_pt': None, 'color': None}
+
+=== renumbered fig caption: #187 '图4-6 系统E-R实体关系图' style=Normal align=CENTER (1) ===
+  run#0: {'text_preview': '图4-6 系统E-R实体关系图', 'bold': None, 'italic': None, 'font_name': '黑体', 'font_size_pt': None, 'color': None}
+
+=== unchanged fig: #213 '图5-1 登录界面图' style=Normal align=CENTER (1) ===
+  run#0: {'text_preview': '图5-1 登录界面图', 'bold': None, 'italic': None, 'font_name': '黑体', 'font_size_pt': None, 'color': None}
+
+=== renumbered fig: #234 '图5-4 景点列表界面' style=Normal align=CENTER (1) ===
+  run#0: {'text_preview': '图5-4 景点列表界面', 'bold': None, 'italic': None, 'font_name': '黑体', 'font_size_pt': None, 'color': None}
+
+=== renumbered fig: #301 '图5-19 数据统计界面' style=Normal align=CENTER (1) ===
+  run#0: {'text_preview': '图5-19 数据统计界面', 'bold': None, 'italic': None, 'font_name': '黑体', 'font_size_pt': None, 'color': None}

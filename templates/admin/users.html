@@ -1,0 +1,58 @@
+{% extends "admin/base.html" %}
+{% block title %}用户管理{% endblock %}
+{% block content %}
+<h3 class="fw-bold mb-4"><i class="bi bi-people me-2"></i>用户管理</h3>
+<div class="row mb-3">
+    <div class="col-md-4">
+        <div class="input-group">
+            <input type="text" class="form-control" id="keyword" placeholder="搜索用户名...">
+            <button class="btn btn-primary" onclick="load(1)"><i class="bi bi-search"></i></button>
+        </div>
+    </div>
+</div>
+<div class="card shadow-sm">
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0">
+            <thead class="table-light"><tr><th>ID</th><th>用户名</th><th>邮箱</th><th>手机</th><th>角色</th><th>状态</th><th>注册时间</th><th>操作</th></tr></thead>
+            <tbody id="tableBody"></tbody>
+        </table>
+    </div>
+</div>
+<div class="mt-3" id="pagination"></div>
+
+<div class="modal fade" id="behaviorModal" tabindex="-1"><div class="modal-dialog modal-lg"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title">用户行为记录</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body"><table class="table table-sm"><thead><tr><th>景点ID</th><th>行为类型</th><th>时间</th></tr></thead><tbody id="behaviorBody"></tbody></table></div>
+</div></div></div>
+{% endblock %}
+{% block extra_js %}
+<script>
+function load(page){
+    const kw=document.getElementById('keyword').value;
+    fetch(`/api/admin/users?page=${page}&per_page=10&keyword=${kw}`).then(r=>r.json()).then(res=>{
+        if(res.code===200){
+            const d=res.data;
+            document.getElementById('tableBody').innerHTML=d.items.map(u=>`<tr>
+                <td>${u.id}</td><td>${u.username}</td><td>${u.email}</td><td>${u.phone||'-'}</td>
+                <td><span class="badge ${u.role==='admin'?'bg-danger':'bg-primary'}">${u.role==='admin'?'管理员':'用户'}</span></td>
+                <td><span class="badge ${u.is_active?'bg-success':'bg-secondary'}">${u.is_active?'正常':'禁用'}</span></td>
+                <td>${u.created_at}</td>
+                <td><button class="btn btn-sm btn-outline-warning me-1" onclick="toggle(${u.id})">${u.is_active?'禁用':'启用'}</button><button class="btn btn-sm btn-outline-info" onclick="viewBehavior(${u.id})">行为</button></td>
+            </tr>`).join('');
+            document.getElementById('pagination').innerHTML=buildPg(d.current_page,d.pages);
+        }
+    });
+}
+function toggle(id){fetch(`/api/admin/users/${id}/toggle`,{method:'POST'}).then(r=>r.json()).then(res=>{if(res.code===200)load(1);else alert(res.msg);});}
+function viewBehavior(id){
+    fetch(`/api/admin/users/${id}/behaviors`).then(r=>r.json()).then(res=>{
+        if(res.code===200){
+            document.getElementById('behaviorBody').innerHTML=res.data.length?res.data.map(b=>`<tr><td>${b.scenic_id}</td><td>${b.action_type}</td><td>${b.created_at}</td></tr>`).join(''):'<tr><td colspan="3" class="text-center">暂无记录</td></tr>';
+            new bootstrap.Modal(document.getElementById('behaviorModal')).show();
+        }
+    });
+}
+function buildPg(cur,total){if(total<=1)return '';let h='<nav><ul class="pagination">';h+=`<li class="page-item ${cur<=1?'disabled':''}"><a class="page-link" href="#" onclick="load(${cur-1});return false;">上一页</a></li>`;for(let i=1;i<=total;i++){if(i===1||i===total||(i>=cur-2&&i<=cur+2))h+=`<li class="page-item ${i===cur?'active':''}"><a class="page-link" href="#" onclick="load(${i});return false;">${i}</a></li>`;}h+=`<li class="page-item ${cur>=total?'disabled':''}"><a class="page-link" href="#" onclick="load(${cur+1});return false;">下一页</a></li></ul></nav>`;return h;}
+document.addEventListener('DOMContentLoaded',()=>load(1));
+</script>
+{% endblock %}

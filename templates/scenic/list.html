@@ -1,0 +1,248 @@
+{% extends "base.html" %}
+{% block title %}目的地 - 智能旅游服务平台{% endblock %}
+
+{% block content %}
+<div class="page-header text-center">
+    <h2><i class="bi bi-compass me-2"></i>探索目的地</h2>
+    <p>发现令人心动的景点、美食与住宿</p>
+</div>
+
+<div class="container py-4" style="position:relative;z-index:2;margin-top:-30px;">
+    <div class="glass-panel p-3 mb-4">
+        <div class="d-flex align-items-center justify-content-center flex-wrap gap-2">
+            <ul class="nav nav-tabs mb-0 border-0" id="destTabs">
+                <li class="nav-item"><a class="nav-link active" href="#" onclick="switchTab('scenic',this)"><i class="bi bi-geo-alt me-1"></i>景点</a></li>
+                <li class="nav-item"><a class="nav-link" href="#" onclick="switchTab('food',this)"><i class="bi bi-cup-hot me-1"></i>美食</a></li>
+                <li class="nav-item"><a class="nav-link" href="#" onclick="switchTab('hotel',this)"><i class="bi bi-building me-1"></i>酒店</a></li>
+            </ul>
+        </div>
+    </div>
+
+    <div id="scenicPanel">
+        <div class="row g-3 mb-4 align-items-center">
+            <div class="col-md-5">
+                <div class="position-relative">
+                    <i class="bi bi-search position-absolute" style="left:14px;top:50%;transform:translateY(-50%);color:var(--text-muted);"></i>
+                    <input type="text" class="form-control" id="scenicKeyword" placeholder="搜索景点名称..." style="padding-left:40px;" onkeydown="if(event.key==='Enter')loadScenic(1)">
+                </div>
+            </div>
+            <div class="col-md-3">
+                <select class="form-select" id="scenicCategory" onchange="loadScenic(1)">
+                    <option value="">全部分类</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <select class="form-select" id="scenicSort" onchange="loadScenic(1)">
+                    <option value="default">默认排序</option>
+                    <option value="visit">热度优先</option>
+                    <option value="rating">评分优先</option>
+                    <option value="price_asc">价格从低到高</option>
+                    <option value="price_desc">价格从高到低</option>
+                </select>
+            </div>
+            <div class="col-md-1">
+                <button class="btn btn-primary w-100" onclick="loadScenic(1)"><i class="bi bi-search"></i></button>
+            </div>
+        </div>
+        <div class="row g-4" id="scenicList"></div>
+        <div class="mt-4" id="scenicPagination"></div>
+    </div>
+
+    <div id="foodPanel" style="display:none;">
+        <div class="row g-3 mb-4 align-items-center">
+            <div class="col-md-5">
+                <div class="position-relative">
+                    <i class="bi bi-search position-absolute" style="left:14px;top:50%;transform:translateY(-50%);color:var(--text-muted);"></i>
+                    <input type="text" class="form-control" id="foodKeyword" placeholder="搜索美食名称..." style="padding-left:40px;" onkeydown="if(event.key==='Enter')loadFood(1)">
+                </div>
+            </div>
+            <div class="col-md-3">
+                <select class="form-select" id="foodCategory" onchange="loadFood(1)">
+                    <option value="">全部分类</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <select class="form-select" id="foodSort" onchange="loadFood(1)">
+                    <option value="default">默认排序</option>
+                    <option value="rating">评分优先</option>
+                    <option value="price_asc">价格从低到高</option>
+                    <option value="price_desc">价格从高到低</option>
+                </select>
+            </div>
+            <div class="col-md-1">
+                <button class="btn btn-primary w-100" onclick="loadFood(1)"><i class="bi bi-search"></i></button>
+            </div>
+        </div>
+        <div class="row g-4" id="foodList"></div>
+        <div class="mt-4" id="foodPagination"></div>
+    </div>
+
+    <div id="hotelPanel" style="display:none;">
+        <div class="row g-3 mb-4 align-items-center">
+            <div class="col-md-6">
+                <div class="position-relative">
+                    <i class="bi bi-search position-absolute" style="left:14px;top:50%;transform:translateY(-50%);color:var(--text-muted);"></i>
+                    <input type="text" class="form-control" id="hotelKeyword" placeholder="搜索酒店名称..." style="padding-left:40px;" onkeydown="if(event.key==='Enter')loadHotel(1)">
+                </div>
+            </div>
+            <div class="col-md-4">
+                <select class="form-select" id="hotelSort" onchange="loadHotel(1)">
+                    <option value="default">默认排序</option>
+                    <option value="rating">评分优先</option>
+                    <option value="price_asc">价格从低到高</option>
+                    <option value="price_desc">价格从高到低</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button class="btn btn-primary w-100" onclick="loadHotel(1)"><i class="bi bi-search"></i></button>
+            </div>
+        </div>
+        <div class="row g-4" id="hotelList"></div>
+        <div class="mt-4" id="hotelPagination"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentTab = 'scenic';
+
+function switchTab(tab, el) {
+    currentTab = tab;
+    document.querySelectorAll('#destTabs .nav-link').forEach(a => a.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById('scenicPanel').style.display = tab === 'scenic' ? '' : 'none';
+    document.getElementById('foodPanel').style.display = tab === 'food' ? '' : 'none';
+    document.getElementById('hotelPanel').style.display = tab === 'hotel' ? '' : 'none';
+    if (tab === 'food') loadFood(1);
+    if (tab === 'hotel') loadHotel(1);
+}
+
+function loadScenic(page) {
+    const keyword = document.getElementById('scenicKeyword').value;
+    const category = document.getElementById('scenicCategory').value;
+    const sort = document.getElementById('scenicSort').value;
+    fetch(`/api/scenic?page=${page}&per_page=12&keyword=${keyword}&category=${category}&sort=${sort}`)
+        .then(r => r.json())
+        .then(res => {
+            if (res.code === 200) {
+                const d = res.data;
+                document.getElementById('scenicList').innerHTML = d.items.length ? d.items.map(s => `
+                    <div class="col-md-4 col-lg-3">
+                        <div class="card scenic-card h-100" onclick="location.href='/scenic/${s.id}'">
+                            <div class="card-img-top-wrapper">
+                                <img src="${s.image_url}" class="card-img-top" alt="${s.name}">
+                                <div style="position:absolute;top:12px;right:12px;z-index:2;"><span class="badge bg-primary">${s.category||''}</span></div>
+                            </div>
+                            <div class="card-body">
+                                <h6 class="card-title fw-bold">${s.name}</h6>
+                                <p style="color:var(--text-muted);font-size:0.82rem;" class="mb-2"><i class="bi bi-geo-alt me-1"></i>${s.province} ${s.city}</p>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    ${s.price > 0 ? '<span class="price-tag">&yen;'+s.price+'</span>' : '<span class="price-free">免费</span>'}
+                                    <span class="rating-display small"><i class="bi bi-star-fill me-1"></i>${s.rating}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `).join('') : '<div class="col-12 text-center py-5"><i class="bi bi-inbox" style="font-size:3rem;color:var(--text-muted);"></i><p class="mt-2" style="color:var(--text-muted);">暂无景点数据</p></div>';
+                document.getElementById('scenicPagination').innerHTML = buildPagination(d.current_page, d.pages, 'loadScenic');
+            }
+        });
+}
+
+function loadFood(page) {
+    const keyword = document.getElementById('foodKeyword').value;
+    const category = document.getElementById('foodCategory').value;
+    const sort = document.getElementById('foodSort').value;
+    fetch(`/api/food?page=${page}&per_page=12&keyword=${keyword}&category=${category}&sort=${sort}`)
+        .then(r => r.json())
+        .then(res => {
+            if (res.code === 200) {
+                const d = res.data;
+                document.getElementById('foodList').innerHTML = d.items.length ? d.items.map(s => `
+                    <div class="col-md-4 col-lg-3">
+                        <div class="card scenic-card h-100" onclick="location.href='/food/${s.id}'">
+                            <div class="card-img-top-wrapper">
+                                <img src="${s.image_url}" class="card-img-top" alt="${s.name}">
+                                <div style="position:absolute;top:12px;right:12px;z-index:2;"><span class="badge bg-warning">${s.category||''}</span></div>
+                            </div>
+                            <div class="card-body">
+                                <h6 class="card-title fw-bold">${s.name}</h6>
+                                <p style="color:var(--text-muted);font-size:0.82rem;" class="mb-2"><i class="bi bi-geo-alt me-1"></i>${s.province} ${s.city}</p>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="price-tag">&yen;${s.price}<small>/人均</small></span>
+                                    <span class="rating-display small"><i class="bi bi-star-fill me-1"></i>${s.rating}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `).join('') : '<div class="col-12 text-center py-5"><i class="bi bi-inbox" style="font-size:3rem;color:var(--text-muted);"></i><p class="mt-2" style="color:var(--text-muted);">暂无美食数据</p></div>';
+                document.getElementById('foodPagination').innerHTML = buildPagination(d.current_page, d.pages, 'loadFood');
+            }
+        });
+}
+
+function loadHotel(page) {
+    const keyword = document.getElementById('hotelKeyword').value;
+    const sort = document.getElementById('hotelSort').value;
+    fetch(`/api/hotel?page=${page}&per_page=12&keyword=${keyword}&sort=${sort}`)
+        .then(r => r.json())
+        .then(res => {
+            if (res.code === 200) {
+                const d = res.data;
+                document.getElementById('hotelList').innerHTML = d.items.length ? d.items.map(s => `
+                    <div class="col-md-4 col-lg-3">
+                        <div class="card scenic-card h-100" onclick="location.href='/hotel/${s.id}'">
+                            <div class="card-img-top-wrapper">
+                                <img src="${s.image_url}" class="card-img-top" alt="${s.name}">
+                                <div style="position:absolute;top:12px;left:12px;z-index:2;"><span class="badge bg-info"><i class="bi bi-building me-1"></i>酒店</span></div>
+                            </div>
+                            <div class="card-body">
+                                <h6 class="card-title fw-bold">${s.name}</h6>
+                                <p style="color:var(--text-muted);font-size:0.82rem;" class="mb-2"><i class="bi bi-geo-alt me-1"></i>${s.province} ${s.city}</p>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="price-tag">&yen;${s.price_min}<small>起</small></span>
+                                    <span class="rating-display small"><i class="bi bi-star-fill me-1"></i>${s.rating}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `).join('') : '<div class="col-12 text-center py-5"><i class="bi bi-inbox" style="font-size:3rem;color:var(--text-muted);"></i><p class="mt-2" style="color:var(--text-muted);">暂无酒店数据</p></div>';
+                document.getElementById('hotelPagination').innerHTML = buildPagination(d.current_page, d.pages, 'loadHotel');
+            }
+        });
+}
+
+function buildPagination(current, total, fn) {
+    if (total <= 1) return '';
+    let html = '<nav><ul class="pagination justify-content-center">';
+    html += `<li class="page-item ${current<=1?'disabled':''}"><a class="page-link" href="#" onclick="${fn}(${current-1});return false;">上一页</a></li>`;
+    for (let i = 1; i <= total; i++) {
+        if (i === 1 || i === total || (i >= current-2 && i <= current+2)) {
+            html += `<li class="page-item ${i===current?'active':''}"><a class="page-link" href="#" onclick="${fn}(${i});return false;">${i}</a></li>`;
+        } else if (i === current-3 || i === current+3) {
+            html += '<li class="page-item disabled"><span class="page-link">...</span></li>';
+        }
+    }
+    html += `<li class="page-item ${current>=total?'disabled':''}"><a class="page-link" href="#" onclick="${fn}(${current+1});return false;">下一页</a></li>`;
+    html += '</ul></nav>';
+    return html;
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    loadScenic(1);
+    fetch('/api/scenic/categories').then(r=>r.json()).then(res => {
+        if (res.code === 200) {
+            const sel = document.getElementById('scenicCategory');
+            res.data.forEach(c => { sel.innerHTML += `<option value="${c}">${c}</option>`; });
+        }
+    });
+    fetch('/api/food/categories').then(r=>r.json()).then(res => {
+        if (res.code === 200) {
+            const sel = document.getElementById('foodCategory');
+            res.data.forEach(c => { sel.innerHTML += `<option value="${c}">${c}</option>`; });
+        }
+    });
+});
+</script>
+{% endblock %}

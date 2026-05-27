@@ -1,0 +1,98 @@
+=== #196 (1 runs) ===
+系统采用RESTful API设计风格，所有接口返回JSON格式数据。表4-5列出了部分核心API接口[8]。
+
+=== #215 (1 runs) ===
+图5-2 注册界面图
+
+=== #218 (31 runs) ===
+景点列表查询接口的核心代码如下：
+@scenic_bp.route('/api/scenic', methods=['GET'])
+def get_scenic_list():
+    page = request.args.get('page', 1, type=int)
+    per_page = request.args.get('per_page', 12, type=int)
+    category = request.args.get('category', '')
+    keyword = request.args.get('keyword', '')
+    query = ScenicSpot.query.filter_by(is_active=True)
+    if category:
+        query = query.filter(ScenicSpot.category == category)
+    if keyword:
+        query = query.filter(ScenicSpot.name.like(f'%{keyword}%'))
+    pagination = query.paginate(page=page, per_page=per_page, error_out=False)
+    return jsonify({'code': 200, 'data': {
+        'items': [item.to_dict() for item in pagination.items],
+        'total': pagination.total, 'pages': pagination.pages}})
+
+=== #223 (1 runs) ===
+订单创建接口的核心代码如下： @order_bp.route('/api/order', methods=['POST']) @login_required def create_order():     data = request.get_json()     order = Order(user_id=current_user.id, item_type=data['item_type'],         item_name=data['item_name'], amount=data.get('amount', 0),         status='pending')     db.session.add(order)     db.session.commit()     return jsonify({'code': 200, 'msg': '预订成功', 'data': order.to_dict()})
+
+=== #224 (1 runs) ===
+智能推荐功能是平台的技术亮点。推荐服务封装在app/services/recommend.  py中，实现了三种推荐策略：热门推荐（未登录用户，按访问量排序）、个性化推荐（已登录用户，基于TF-IDF和余弦相似度）和相似景点推荐（景点详情页，基于内容相似度）。个性化推荐的具体流程是：首先查询用户的浏览、点击和收藏行为记录，为每种行为分配不同权重（点击1分、浏览0.5分、收藏3分）；然后将所有景点文本进行TF-IDF向量化；接着根据用户行为权重构建用户偏好向量；最后计算偏好向量与所有候选景点的余弦相似度并排序，返回相似度最高的景点作为推荐结果。图5-3为首页图，图4-5展示了推荐算法的流程。
+
+=== #225 (37 runs) ===
+个性化推荐算法的核心代码如下：
+@staticmethod
+def get_personalized_recommendations(user_id, limit=6):
+    behaviors = UserBehavior.query.filter_by(user_id=user_id).all()
+    scenic_scores = {}
+    for b in behaviors:
+        weight = {'click': 1, 'browse': 0.5, 'favorite': 3}.get(b.action_type, 1)
+        scenic_scores[b.scenic_id] = scenic_scores.get(b.scenic_id, 0) + weight
+    all_spots = ScenicSpot.query.filter_by(is_active=True).all()
+    spot_texts = [f"{s.name} {s.category} {s.province} {s.city}" for s in all_spots]
+    vectorizer = TfidfVectorizer(max_features=100)
+    tfidf_matrix = vectorizer.fit_transform(spot_texts)
+    user_profile = np.zeros(tfidf_matrix.shape[1])
+    for idx, w in zip(interacted_indices, weights):
+        user_profile += w * tfidf_matrix[idx].toarray().flatten()
+    similarities = cosine_similarity(user_profile.reshape(1,-1), tfidf_matrix).flatten()
+    candidate_scores = sorted([(i, similarities[i]) for i in range(len(all_spots))
+        if all_spots[i].id not in interacted_ids], key=lambda x: x[1], reverse=True)
+    return [all_spots[c[0]].to_dict() for c in candidate_scores[:limit]]
+
+=== #226 (1 runs) ===
+
+
+=== #230 (1 runs) ===
+5.2.4 用户主要界面展示
+
+=== #231 (1 runs) ===
+用户注册界面是智能旅游服务平台面向新用户的身份创建入口，承担着平台用户体系搭建的基础功能。界面整体采用左右分栏式响应式布局，左侧区域以高清旅游风景图片作为背景，搭配 “发现世界之美” 等宣传标语，强化平台旅游服务属性；右侧为注册表单交互区域，为用户提供规范、清晰的账号注册流程。表单包含用户名、邮箱、手机号、密码、确认密码五项核心输入项，其中用户名要求长度在 2–20 个字符之间，密码长度不少于 6 位，手机号为选填项，邮箱为必填项并用于后续账号安全验证。系统在前端对用户输入内容进行实时格式校验，避免无效信息提交。用户完成信息填写后，点击 “注册” 按钮，前端将数据以 JSON 格式提交至后端注册接口，后端对用户名与邮箱进行唯一性校验，通过后对密码进行加密处理并存储至数据库，完成账号创建并自动登录。若用户已有账号，可点击表单下方的 “立即登录” 文字链接，快速跳转至登录界面，实现注册与登录流程的无缝切换，提升用户操作便捷性。
+
+=== #232 (1 runs) ===
+景点列表界面是平台核心资源展示页面，集中呈现平台内所有景点信息，为用户提供全面、直观的景点查询服务。界面顶部设置搜索框、分类筛选栏与排序选择器，支持用户通过关键词模糊搜索、按自然风光、人文古迹等类别精准筛选，以及按热度、评分、价格等多种方式排序，大幅提升信息检索效率。页面主体采用 Bootstrap 5 栅格系统实现响应式卡片布局，每张卡片包含景点封面图、名称、所属省份与城市、门票价格、用户综合评分等关键信息，布局整齐、信息层级清晰，符合用户浏览习惯。用户可通过滚动浏览全部景点，也可通过筛选条件快速定位目标景点。点击任意景点卡片，即可跳转至对应景点详情界面，查看完整介绍并进行收藏、预订、加入行程等操作，是用户从信息浏览到服务使用的关键过渡页面。如图5-7所示。
+
+=== #233 (1 runs) ===
+
+
+=== #234 (1 runs) ===
+图5-4 景点列表界面
+
+=== #235 (3 runs) ===
+景点详情界面用于向用户全面、完整地展示单个景点的详细信息，是用户了解景点特色、做出旅游决策的核心页面。界面顶部展示景点名称、详细地址、用户评分、累计浏览量、门票价格等基础信息，让用户快速获取核心内容；中部区域为景点详细介绍文本，详细描述景点的历史文化、自然景观、游览亮点、注意事项等内容，帮助用户深入了解游览价值。界面提供三个核心功能按钮，分别为 “收藏此景点”“立即预订” 和 “加入行程”。点击收藏按钮可将景点添加至个人收藏列表，方便后续快速查看；点击立即预订可弹出预订窗口，选择日期与人数完成门票预订；点击加入行程可将该景点添加至个人旅行计划中。页面底部设置相似景点推荐区域，基于 TF-IDF 与余弦相似度算法，推送与当前景点类型、风格相近的其他景点，进一步拓展用户选择空间，提升平台智能服务能力与用户停留时长。如图5-5所示。
+
+=== #236 (1 runs) ===
+
+
+=== #237 (1 runs) ===
+图5-5 景点详情界面
+
+=== #238 (1 runs) ===
+酒店列表界面整合平台内所有酒店资源，为出行用户提供住宿信息查询、筛选与选择服务，是平台旅游服务闭环的重要组成部分。界面延续卡片式展示风格，每张卡片包含酒店实景图片、酒店名称、所在省份与城市、起步价格、用户评分等内容，视觉效果清晰直观。页面顶部提供酒店名称搜索框与排序功能，用户可根据预算、地理位置、品牌偏好等需求快速筛选住宿方案。卡片信息突出价格与评分两大关键指标，方便用户进行横向对比。用户点击任意酒店卡片，即可进入酒店详情界面，查看房型信息、配套设施、用户评价、退改规则等详细内容，并继续完成酒店预订流程。该界面实现住宿资源的集中展示与高效筛选，有效降低用户出行规划成本。如图5-6所示。
+
+=== #239 (1 runs) ===
+
+
+=== #240 (1 runs) ===
+图5-6 酒店列表界面
+
+=== #248 (1 runs) ===
+5.2.5 智能推荐与个人中心界面
+
+=== #249 (1 runs) ===
+智能推荐界面是平台个性化服务能力的集中体现，也是区别于传统旅游平台的核心功能模块。页面以卡片形式展示推荐景点，包含景点名称、地理位置、价格、评分、分类等信息，布局与景点列表保持一致，保证操作习惯统一。对于未登录用户，系统默认按访问量展示热门景点推荐；对于已登录用户，系统自动读取行为记录并生成个性化推荐，实现 “越使用、越精准” 的智能服务效果。该功能有效解决用户信息选择困难问题，帮助用户快速发现符合自身偏好的旅游目的地，提升平台使用效率与满意度。如图5-9所示。
+
+=== #250 (1 runs) ===
+
+
+=== #297 (1 runs) ===
+数据统计界面为管理员提供多维度、可视化、深层次的平台运营数据分析能力，是平台精细化运营的重要工具。页面展示四类核心统计图表：近 14 日每日用户注册数量折线图，反映用户增长趋势；热门景点访问量 TOP10 条形图，展示景点流量分布；每日游记发布量统计条形图，体现平台内容活跃度；平台整体数据概览图表，直观呈现资源结构。通过多维度数据可视化展示，管理员可全面掌握平台用户活跃度、景点热度、内容生产量、交易情况等关键指标，为运营策略调整、资源优化、推广活动提供科学、可靠的数据支持[9]。数据统计界面的实际运行效果如图5-19所示。

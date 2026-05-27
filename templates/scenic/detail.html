@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+{% block title %}景点详情 - 智能旅游服务平台{% endblock %}
+
+{% block content %}
+<div id="heroArea" style="margin-top:-70px;height:420px;position:relative;overflow:hidden;background:#e2e8f0;">
+    <img id="scenicImg" src="" alt="" style="width:100%;height:100%;object-fit:cover;">
+    <div style="position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,0.6) 0%,rgba(0,0,0,0.1) 60%,rgba(0,0,0,0.2) 100%);"></div>
+    <div class="container" style="position:absolute;bottom:40px;left:0;right:0;z-index:2;">
+        <span class="badge bg-primary mb-2" id="scenicCategory" style="font-size:0.85rem;"></span>
+        <h1 id="scenicName" class="text-white fw-bold mb-2" style="text-shadow:0 2px 10px rgba(0,0,0,0.3);"></h1>
+        <p class="text-white mb-0" style="opacity:0.9;"><i class="bi bi-geo-alt me-1"></i><span id="scenicAddr"></span></p>
+    </div>
+</div>
+
+<div class="container" style="position:relative;z-index:3;margin-top:-50px;">
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card p-4 mb-4">
+                <div class="d-flex gap-3 mb-4 flex-wrap">
+                    <div class="d-flex align-items-center gap-2 px-3 py-2" style="background:rgba(245,158,11,0.1);border-radius:12px;">
+                        <i class="bi bi-star-fill" style="color:var(--accent);font-size:1.2rem;"></i>
+                        <span class="fw-bold" id="scenicRating" style="font-size:1.1rem;"></span>
+                        <span style="color:var(--text-muted);font-size:0.85rem;">评分</span>
+                    </div>
+                    <div class="d-flex align-items-center gap-2 px-3 py-2" style="background:rgba(6,182,212,0.1);border-radius:12px;">
+                        <i class="bi bi-eye" style="color:#06b6d4;font-size:1.2rem;"></i>
+                        <span class="fw-bold" id="scenicVisit" style="font-size:1.1rem;"></span>
+                        <span style="color:var(--text-muted);font-size:0.85rem;">次浏览</span>
+                    </div>
+                    <div class="d-flex align-items-center gap-2 px-3 py-2" style="background:rgba(239,68,68,0.08);border-radius:12px;">
+                        <span class="fw-bold" id="scenicPrice" style="color:#ef4444;font-size:1.2rem;"></span>
+                    </div>
+                </div>
+                <h5 class="fw-bold mb-3" style="color:var(--text-primary);"><i class="bi bi-info-circle me-2" style="color:var(--primary);"></i>景点介绍</h5>
+                <p id="scenicDesc" style="color:var(--text-secondary);line-height:1.9;"></p>
+            </div>
+
+            <div class="mb-4">
+                <h5 class="fw-bold mb-3" style="color:var(--text-primary);">
+                    <i class="bi bi-magic me-2" style="color:var(--primary);"></i>相似景点推荐
+                </h5>
+                <div class="row g-3" id="similarList"></div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card p-4" style="position:sticky;top:90px;">
+                <div class="d-grid gap-2">
+                    <button class="btn btn-outline-danger py-2" id="favBtn" onclick="toggleFav()">
+                        <i class="bi bi-heart me-1"></i>收藏此景点
+                    </button>
+                    <button class="btn btn-primary py-2" onclick="bookScenic()">
+                        <i class="bi bi-ticket-perforated me-1"></i>立即预订
+                    </button>
+                    <button class="btn btn-outline-primary py-2" onclick="addToItinerary()">
+                        <i class="bi bi-calendar-plus me-1"></i>加入行程
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="bookModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-ticket-perforated me-2" style="color:var(--primary);"></i>预订门票</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">游览日期</label>
+                    <input type="date" class="form-control" id="bookDate">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">人数</label>
+                    <input type="number" class="form-control" id="bookGuests" value="1" min="1">
+                </div>
+                <div class="p-3 text-center" style="background:rgba(239,68,68,0.06);border-radius:12px;">
+                    <span style="color:var(--text-muted);font-size:0.85rem;">合计</span>
+                    <h3 class="mb-0 mt-1" id="bookTotal" style="color:#ef4444;font-weight:800;">¥0</h3>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-primary px-4" onclick="submitBook()"><i class="bi bi-check-lg me-1"></i>确认预订</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let scenicData = null;
+
+document.addEventListener('DOMContentLoaded', function() {
+    fetch('/api/scenic/{{scenic_id}}')
+        .then(r => r.json())
+        .then(res => {
+            if (res.code === 200) {
+                scenicData = res.data;
+                document.getElementById('scenicImg').src = scenicData.image_url;
+                document.getElementById('scenicName').textContent = scenicData.name;
+                document.getElementById('scenicCategory').textContent = scenicData.category;
+                document.getElementById('scenicRating').textContent = scenicData.rating;
+                document.getElementById('scenicVisit').textContent = scenicData.visit_count;
+                document.getElementById('scenicPrice').textContent = scenicData.price > 0 ? '¥' + scenicData.price + '/人' : '免费';
+                document.getElementById('scenicAddr').textContent = scenicData.province + ' ' + scenicData.city + ' ' + scenicData.address;
+                document.getElementById('scenicDesc').textContent = scenicData.description;
+                if (scenicData.is_favorited) {
+                    document.getElementById('favBtn').innerHTML = '<i class="bi bi-heart-fill me-1"></i>已收藏';
+                    document.getElementById('favBtn').classList.replace('btn-outline-danger', 'btn-danger');
+                }
+            }
+        });
+
+    fetch('/api/recommend/similar/{{scenic_id}}?limit=4')
+        .then(r => r.json())
+        .then(res => {
+            if (res.code === 200) {
+                document.getElementById('similarList').innerHTML = res.data.map(s => `
+                    <div class="col-md-6 col-lg-3">
+                        <div class="card scenic-card h-100" onclick="location.href='/scenic/${s.id}'">
+                            <div class="card-img-top-wrapper" style="height:140px;">
+                                <img src="${s.image_url}" class="card-img-top" alt="${s.name}">
+                            </div>
+                            <div class="card-body p-3">
+                                <h6 class="card-title fw-bold mb-1" style="font-size:0.9rem;">${s.name}</h6>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    ${s.price > 0 ? '<span class="price-tag" style="font-size:0.9rem;">&yen;'+s.price+'</span>' : '<span class="price-free" style="font-size:0.75rem;">免费</span>'}
+                                    <span class="rating-display" style="font-size:0.8rem;"><i class="bi bi-star-fill me-1"></i>${s.rating}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        });
+});
+
+function toggleFav() {
+    fetch('/api/scenic/{{scenic_id}}/favorite', {method:'POST'})
+        .then(r => r.json())
+        .then(res => {
+            if (res.code === 200) {
+                const btn = document.getElementById('favBtn');
+                if (res.data.is_favorited) {
+                    btn.innerHTML = '<i class="bi bi-heart-fill me-1"></i>已收藏';
+                    btn.classList.replace('btn-outline-danger', 'btn-danger');
+                } else {
+                    btn.innerHTML = '<i class="bi bi-heart me-1"></i>收藏';
+                    btn.classList.replace('btn-danger', 'btn-outline-danger');
+                }
+            } else {
+                alert(res.msg || '请先登录');
+            }
+        });
+}
+
+function bookScenic() {
+    if (!scenicData) return;
+    document.getElementById('bookDate').value = new Date().toISOString().split('T')[0];
+    document.getElementById('bookGuests').value = 1;
+    document.getElementById('bookTotal').textContent = '¥' + scenicData.price;
+    new bootstrap.Modal(document.getElementById('bookModal')).show();
+    document.getElementById('bookGuests').oninput = function() {
+        document.getElementById('bookTotal').textContent = '¥' + (scenicData.price * (parseInt(this.value) || 1));
+    };
+}
+
+function submitBook() {
+    const data = {
+        item_type: 'scenic',
+        item_id: {{scenic_id}},
+        item_name: scenicData.name,
+        date_start: document.getElementById('bookDate').value,
+        guests: parseInt(document.getElementById('bookGuests').value),
+        amount: scenicData.price * parseInt(document.getElementById('bookGuests').value)
+    };
+    fetch('/api/order', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data)})
+        .then(r => r.json())
+        .then(res => {
+            if (res.code === 200) {
+                alert('预订成功！');
+                bootstrap.Modal.getInstance(document.getElementById('bookModal')).hide();
+            } else { alert(res.msg || '请先登录'); }
+        });
+}
+
+function addToItinerary() {
+    fetch('/api/itinerary').then(r => r.json()).then(res => {
+        if (res.code !== 200) { alert('请先登录'); return; }
+        if (res.data.length === 0) { alert('请先创建一个行程计划'); location.href = '/itinerary'; return; }
+        const itId = res.data[0].id;
+        fetch(`/api/itinerary/${itId}/item`, {
+            method:'POST', headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({item_type:'scenic', item_id:{{scenic_id}}, item_name:scenicData.name, day_number:1})
+        }).then(r => r.json()).then(r => {
+            if (r.code === 200) alert('已添加到行程');
+            else alert(r.msg);
+        });
+    });
+}
+</script>
+{% endblock %}

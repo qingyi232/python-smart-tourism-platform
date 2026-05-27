@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% block title %}首页 - 智能旅游服务平台{% endblock %}
+
+{% block content %}
+<div id="heroCarousel" class="carousel slide" data-bs-ride="carousel" data-bs-interval="5000" style="margin-top:-70px;">
+    <div class="carousel-indicators" id="carouselIndicators"></div>
+    <div class="carousel-inner" id="carouselInner"></div>
+    <button class="carousel-control-prev" type="button" data-bs-target="#heroCarousel" data-bs-slide="prev">
+        <span class="carousel-control-prev-icon"></span>
+    </button>
+    <button class="carousel-control-next" type="button" data-bs-target="#heroCarousel" data-bs-slide="next">
+        <span class="carousel-control-next-icon"></span>
+    </button>
+</div>
+
+<section class="py-5" style="position:relative;z-index:2;margin-top:-40px;">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="section-heading">热门景点推荐</h2>
+            <p class="section-subtitle">发现最受欢迎的旅游目的地</p>
+        </div>
+        <div class="row g-4" id="hotScenicList"></div>
+        <div class="text-center mt-5">
+            <a href="/destination" class="btn btn-outline-primary btn-lg px-5">
+                探索更多景点 <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+        </div>
+    </div>
+</section>
+
+<section class="py-5" style="background:linear-gradient(135deg,#f0fdfa 0%,#ecfeff 50%,#eff6ff 100%);">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="section-heading">智能推荐</h2>
+            <p class="section-subtitle">基于AI算法，根据您的偏好量身推荐</p>
+        </div>
+        <div class="row g-4" id="recommendList"></div>
+        <div class="text-center mt-5">
+            <a href="/recommend" class="btn btn-primary btn-lg px-5">
+                查看个性化推荐 <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+        </div>
+    </div>
+</section>
+
+<section class="py-5">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="section-heading">为什么选择我们</h2>
+            <p class="section-subtitle">四大核心功能，打造完美旅行体验</p>
+        </div>
+        <div class="row g-4 text-center">
+            <div class="col-lg-3 col-sm-6">
+                <div class="feature-card p-4">
+                    <div style="width:64px;height:64px;border-radius:16px;background:linear-gradient(135deg,rgba(13,148,136,0.1),rgba(6,182,212,0.1));display:flex;align-items:center;justify-content:center;margin:0 auto 1rem;">
+                        <i class="bi bi-geo-alt-fill feature-icon"></i>
+                    </div>
+                    <h5 class="mt-2">景点探索</h5>
+                    <p class="small">海量景点信息，智能分类筛选，快速找到心仪目的地</p>
+                </div>
+            </div>
+            <div class="col-lg-3 col-sm-6">
+                <div class="feature-card p-4">
+                    <div style="width:64px;height:64px;border-radius:16px;background:linear-gradient(135deg,rgba(13,148,136,0.1),rgba(6,182,212,0.1));display:flex;align-items:center;justify-content:center;margin:0 auto 1rem;">
+                        <i class="bi bi-stars feature-icon"></i>
+                    </div>
+                    <h5 class="mt-2">智能推荐</h5>
+                    <p class="small">AI驱动的个性化推荐引擎，越用越懂你的旅行偏好</p>
+                </div>
+            </div>
+            <div class="col-lg-3 col-sm-6">
+                <div class="feature-card p-4">
+                    <div style="width:64px;height:64px;border-radius:16px;background:linear-gradient(135deg,rgba(13,148,136,0.1),rgba(6,182,212,0.1));display:flex;align-items:center;justify-content:center;margin:0 auto 1rem;">
+                        <i class="bi bi-calendar-check feature-icon"></i>
+                    </div>
+                    <h5 class="mt-2">行程规划</h5>
+                    <p class="small">自由组合景点与酒店，一键生成专属旅行计划</p>
+                </div>
+            </div>
+            <div class="col-lg-3 col-sm-6">
+                <div class="feature-card p-4">
+                    <div style="width:64px;height:64px;border-radius:16px;background:linear-gradient(135deg,rgba(13,148,136,0.1),rgba(6,182,212,0.1));display:flex;align-items:center;justify-content:center;margin:0 auto 1rem;">
+                        <i class="bi bi-journal-richtext feature-icon"></i>
+                    </div>
+                    <h5 class="mt-2">游记社区</h5>
+                    <p class="small">分享旅行故事，发现精彩攻略，与旅行者互动交流</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function scenicCard(s) {
+    return `<div class="col-lg-4 col-md-6">
+        <div class="card scenic-card h-100" onclick="location.href='/scenic/${s.id}'">
+            <div class="card-img-top-wrapper">
+                <img src="${s.image_url}" class="card-img-top" alt="${s.name}">
+                <div style="position:absolute;top:12px;right:12px;z-index:2;">
+                    <span class="badge bg-primary">${s.category || ''}</span>
+                </div>
+            </div>
+            <div class="card-body">
+                <h5 class="card-title mb-1">${s.name}</h5>
+                <p style="color:var(--text-muted);font-size:0.85rem;" class="mb-3">
+                    <i class="bi bi-geo-alt me-1"></i>${s.province} ${s.city}
+                </p>
+                <div class="d-flex justify-content-between align-items-center">
+                    ${s.price > 0
+                        ? '<span class="price-tag">&yen;'+s.price+'<small>/人</small></span>'
+                        : '<span class="price-free">免费</span>'}
+                    <span class="rating-display"><i class="bi bi-star-fill me-1"></i>${s.rating}</span>
+                </div>
+            </div>
+        </div>
+    </div>`;
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    fetch('/api/scenic/hot?limit=3')
+        .then(r => r.json())
+        .then(res => {
+            if (res.code === 200 && res.data.length) {
+                const indicators = document.getElementById('carouselIndicators');
+                const inner = document.getElementById('carouselInner');
+                res.data.forEach((s, i) => {
+                    indicators.innerHTML += `<button type="button" data-bs-target="#heroCarousel" data-bs-slide-to="${i}" ${i===0?'class="active"':''}></button>`;
+                    inner.innerHTML += `
+                        <div class="carousel-item ${i===0?'active':''}">
+                            <div class="hero-slide" style="background:url('${s.image_url}') center/cover no-repeat; position:relative;">
+                                <div style="position:absolute;inset:0;background:linear-gradient(135deg,rgba(13,148,136,0.5) 0%,rgba(6,182,212,0.4) 50%,rgba(59,130,246,0.4) 100%);"></div>
+                                <div class="hero-content text-center text-white px-3">
+                                    <p class="mb-3" style="font-size:0.9rem;letter-spacing:3px;text-transform:uppercase;opacity:0.9;">
+                                        <i class="bi bi-geo-alt me-1"></i>${s.province} &middot; ${s.city}
+                                    </p>
+                                    <h1 class="display-3 fw-bold mb-3" style="letter-spacing:2px;">${s.name}</h1>
+                                    <p class="mb-4 mx-auto" style="max-width:500px;opacity:0.9;">${s.description ? s.description.substring(0,80)+'...' : ''}</p>
+                                    <a href="/scenic/${s.id}" class="btn btn-light btn-lg px-5 mt-2">
+                                        <i class="bi bi-arrow-right-circle me-2"></i>立即探索
+                                    </a>
+                                </div>
+                            </div>
+                        </div>`;
+                });
+            }
+        });
+
+    fetch('/api/scenic/hot?limit=6')
+        .then(r => r.json())
+        .then(res => {
+            if (res.code === 200) {
+                document.getElementById('hotScenicList').innerHTML = res.data.map(s => scenicCard(s)).join('');
+            }
+        });
+
+    fetch('/api/recommend?limit=6')
+        .then(r => r.json())
+        .then(res => {
+            if (res.code === 200) {
+                document.getElementById('recommendList').innerHTML = res.data.map(s => scenicCard(s)).join('');
+            }
+        });
+});
+</script>
+{% endblock %}

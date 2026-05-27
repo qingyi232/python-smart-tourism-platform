@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block title %}酒店详情 - 智能旅游服务平台{% endblock %}
+
+{% block content %}
+<div style="margin-top:-70px;height:420px;position:relative;overflow:hidden;background:#e2e8f0;">
+    <img id="hotelImg" src="" alt="" style="width:100%;height:100%;object-fit:cover;">
+    <div style="position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,0.6) 0%,rgba(0,0,0,0.1) 60%);"></div>
+    <div class="container" style="position:absolute;bottom:40px;left:0;right:0;z-index:2;">
+        <span class="badge bg-info mb-2" style="font-size:0.85rem;"><i class="bi bi-building me-1"></i>酒店</span>
+        <h1 id="hotelName" class="text-white fw-bold mb-2" style="text-shadow:0 2px 10px rgba(0,0,0,0.3);"></h1>
+        <p class="text-white mb-0" style="opacity:0.9;"><i class="bi bi-geo-alt me-1"></i><span id="hotelAddr"></span></p>
+    </div>
+</div>
+<div class="container" style="position:relative;z-index:3;margin-top:-50px;">
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card p-4 mb-4">
+                <div class="d-flex gap-3 mb-4 flex-wrap">
+                    <div class="d-flex align-items-center gap-2 px-3 py-2" style="background:rgba(245,158,11,0.1);border-radius:12px;">
+                        <i class="bi bi-star-fill" style="color:var(--accent);font-size:1.2rem;"></i>
+                        <span class="fw-bold" id="hotelRating" style="font-size:1.1rem;"></span>
+                        <span style="color:var(--text-muted);font-size:0.85rem;">评分</span>
+                    </div>
+                    <div class="d-flex align-items-center gap-2 px-3 py-2" style="background:rgba(239,68,68,0.08);border-radius:12px;">
+                        <span class="fw-bold" id="hotelPrice" style="color:#ef4444;font-size:1.1rem;"></span>
+                    </div>
+                    <div class="d-flex align-items-center gap-2 px-3 py-2" style="background:rgba(13,148,136,0.08);border-radius:12px;">
+                        <i class="bi bi-telephone" style="color:var(--primary);"></i>
+                        <span id="hotelPhone" style="color:var(--text-secondary);font-size:0.9rem;"></span>
+                    </div>
+                </div>
+                <h5 class="fw-bold mb-3" style="color:var(--text-primary);"><i class="bi bi-info-circle me-2" style="color:var(--primary);"></i>酒店介绍</h5>
+                <p id="hotelDesc" style="color:var(--text-secondary);line-height:1.9;"></p>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card p-4" style="position:sticky;top:90px;">
+                <div class="d-grid gap-2">
+                    <button class="btn btn-primary py-2" onclick="bookHotel()">
+                        <i class="bi bi-ticket-perforated me-1"></i>立即预订
+                    </button>
+                    <button class="btn btn-outline-primary py-2" onclick="addToItinerary()">
+                        <i class="bi bi-calendar-plus me-1"></i>加入行程
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="bookModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title"><i class="bi bi-building me-2" style="color:var(--primary);"></i>预订酒店</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <div class="mb-3"><label class="form-label">入住日期</label><input type="date" class="form-control" id="checkIn"></div>
+                <div class="mb-3"><label class="form-label">退房日期</label><input type="date" class="form-control" id="checkOut"></div>
+                <div class="mb-3"><label class="form-label">房间数</label><input type="number" class="form-control" id="rooms" value="1" min="1"></div>
+                <div class="p-3 text-center" style="background:rgba(239,68,68,0.06);border-radius:12px;">
+                    <span style="color:var(--text-muted);font-size:0.85rem;">预估总价</span>
+                    <div id="bookNights" style="color:var(--text-secondary);font-size:0.82rem;margin-top:4px;"></div>
+                    <h3 class="mb-0 mt-1" id="bookTotal" style="color:#ef4444;font-weight:800;">¥0</h3>
+                </div>
+            </div>
+            <div class="modal-footer"><button class="btn btn-primary px-4" onclick="submitBook()"><i class="bi bi-check-lg me-1"></i>确认预订</button></div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let hotelData = null;
+document.addEventListener('DOMContentLoaded', function() {
+    fetch('/api/hotel/{{hotel_id}}').then(r => r.json()).then(res => {
+        if (res.code === 200) {
+            hotelData = res.data;
+            document.getElementById('hotelImg').src = hotelData.image_url;
+            document.getElementById('hotelName').textContent = hotelData.name;
+            document.getElementById('hotelRating').textContent = hotelData.rating;
+            document.getElementById('hotelPrice').textContent = '¥' + hotelData.price_min + ' - ¥' + hotelData.price_max + '/晚';
+            document.getElementById('hotelAddr').textContent = hotelData.province + ' ' + hotelData.city + ' ' + hotelData.address;
+            document.getElementById('hotelPhone').textContent = hotelData.phone || '暂无';
+            document.getElementById('hotelDesc').textContent = hotelData.description;
+        }
+    });
+});
+
+function calcTotal() {
+    const ci = document.getElementById('checkIn').value;
+    const co = document.getElementById('checkOut').value;
+    const rooms = parseInt(document.getElementById('rooms').value) || 1;
+    let nights = 1;
+    if (ci && co) {
+        const diff = (new Date(co) - new Date(ci)) / (1000 * 60 * 60 * 24);
+        if (diff > 0) nights = diff;
+    }
+    const total = hotelData.price_min * nights * rooms;
+    document.getElementById('bookTotal').textContent = '¥' + total;
+    document.getElementById('bookNights').textContent = nights + '晚 × ' + rooms + '间';
+}
+
+document.getElementById('checkIn').addEventListener('change', calcTotal);
+document.getElementById('checkOut').addEventListener('change', calcTotal);
+document.getElementById('rooms').addEventListener('input', calcTotal);
+
+function bookHotel() {
+    if (!hotelData) return;
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('checkIn').value = today;
+    const tom = new Date(); tom.setDate(tom.getDate()+2);
+    document.getElementById('checkOut').value = tom.toISOString().split('T')[0];
+    document.getElementById('rooms').value = 1;
+    calcTotal();
+    new bootstrap.Modal(document.getElementById('bookModal')).show();
+}
+
+function submitBook() {
+    const ci = document.getElementById('checkIn').value;
+    const co = document.getElementById('checkOut').value;
+    const rooms = parseInt(document.getElementById('rooms').value) || 1;
+    let nights = 1;
+    if (ci && co) { const diff = (new Date(co) - new Date(ci)) / (1000*60*60*24); if (diff > 0) nights = diff; }
+    const data = {
+        item_type: 'hotel', item_id: {{hotel_id}}, item_name: hotelData.name,
+        date_start: ci, date_end: co,
+        guests: rooms,
+        amount: hotelData.price_min * nights * rooms
+    };
+    fetch('/api/order', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data)})
+        .then(r => r.json()).then(res => {
+            if (res.code === 200) { alert('预订成功！'); bootstrap.Modal.getInstance(document.getElementById('bookModal')).hide(); }
+            else { alert(res.msg || '请先登录'); }
+        });
+}
+
+function addToItinerary() {
+    fetch('/api/itinerary').then(r => r.json()).then(res => {
+        if (res.code !== 200) { alert('请先登录'); return; }
+        if (res.data.length === 0) { alert('请先创建一个行程计划'); location.href = '/itinerary'; return; }
+        const itId = res.data[0].id;
+        fetch(`/api/itinerary/${itId}/item`, {
+            method:'POST', headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({item_type:'hotel', item_id:{{hotel_id}}, item_name:hotelData.name, day_number:1})
+        }).then(r => r.json()).then(r => {
+            if (r.code === 200) alert('已添加到行程'); else alert(r.msg);
+        });
+    });
+}
+</script>
+{% endblock %}

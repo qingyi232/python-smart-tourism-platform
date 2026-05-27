@@ -1,0 +1,551 @@
+==============================================================================
+        基于Python的智能旅游服务平台 —— 代码说明文档
+==============================================================================
+==============================================================================
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+一、项目概述
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+本项目是一个基于 Python Flask 框架开发的智能旅游服务平台，采用前后端
+不分离架构（后端渲染模板 + AJAX动态加载数据），实现了景点浏览、酒店预订、
+美食推荐、游记社区、行程规划、智能推荐等核心功能，并配备完整的管理后台。
+
+技术栈：
+    后端框架：    Flask 3.0（Python Web 框架）
+    ORM：        Flask-SQLAlchemy（数据库对象关系映射）
+    数据库：      MySQL 5.7+（关系型数据库）
+    用户认证：    Flask-Login（会话管理和登录状态）
+    智能推荐：    scikit-learn（TF-IDF + 余弦相似度算法）
+    前端框架：    Bootstrap 5（响应式 CSS 框架）
+    前端图标：    Bootstrap Icons（图标库）
+    图表库：      Chart.js 4.4（数据可视化）
+    模板引擎：    Jinja2（Flask 内置模板引擎）
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+二、项目目录结构
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+基于Python的智能旅游服务平台/
+│
+├── run.py                    # 项目启动入口文件
+├── init_db.py                # 数据库初始化脚本（创建表+填充种子数据）
+├── seed_data.py              # 种子数据定义（景点、酒店、美食数据）
+├── export_sql.py             # SQL导出脚本（将数据库导出为SQL文件）
+├── requirements.txt          # Python 依赖包清单
+├── travel_platform.sql       # 数据库SQL导入文件
+├── 测试账号.txt               # 测试账号信息
+├── 部署文档.txt               # 部署指南
+├── 代码说明文档.txt            # 本文档
+│
+├── app/                      # 后端应用主目录
+│   ├── __init__.py           # Flask 应用工厂（创建和配置应用实例）
+│   ├── config.py             # 应用配置文件（数据库连接、密钥等）
+│   ├── models.py             # 数据库模型定义（12个数据表）
+│   │
+│   ├── api/                  # API 接口目录（所有后端路由）
+│   │   ├── __init__.py
+│   │   ├── auth.py           # 认证接口（登录、注册、登出、用户信息）
+│   │   ├── scenic.py         # 景点接口（列表、详情、搜索、收藏）
+│   │   ├── hotel.py          # 酒店接口（列表、详情、搜索）
+│   │   ├── food.py           # 美食接口（列表、详情、搜索）
+│   │   ├── travel_note.py    # 游记接口（CRUD、评论、图片上传）
+│   │   ├── itinerary.py      # 行程接口（创建行程、添加/删除项目）
+│   │   ├── order.py          # 订单接口（创建、查看、取消）
+│   │   ├── recommend.py      # 推荐接口（个性化推荐、相似推荐）
+│   │   ├── admin.py          # 管理后台接口（所有管理功能+数据统计）
+│   │   └── pages.py          # 页面路由（用户端所有页面路由）
+│   │
+│   └── services/             # 业务逻辑层
+│       ├── __init__.py
+│       └── recommend.py      # 智能推荐算法实现
+│
+├── templates/                # HTML 模板目录
+│   ├── base.html             # 用户端基础模板（导航栏、页脚、公共JS）
+│   ├── index.html            # 首页（轮播图、热门景点、智能推荐）
+│   ├── favorites.html        # 我的收藏页
+│   ├── orders.html           # 我的订单页
+│   ├── feedback.html         # 意见反馈页
+│   │
+│   ├── auth/                 # 认证页面
+│   │   ├── login.html        # 登录页（独立全屏，不使用base模板）
+│   │   └── register.html     # 注册页（独立全屏，不使用base模板）
+│   │
+│   ├── scenic/               # 景点页面
+│   │   ├── list.html         # 景点列表页（搜索、筛选、排序、分页）
+│   │   └── detail.html       # 景点详情页（收藏、预订、加入行程）
+│   │
+│   ├── hotel/                # 酒店页面
+│   │   ├── list.html         # 酒店列表页
+│   │   └── detail.html       # 酒店详情页（预订弹窗、动态计价）
+│   │
+│   ├── food/                 # 美食页面
+│   │   ├── list.html         # 美食列表页
+│   │   └── detail.html       # 美食详情页
+│   │
+│   ├── travel_note/          # 游记页面
+│   │   ├── list.html         # 游记列表页（全部/我的游记切换）
+│   │   ├── detail.html       # 游记详情页（评论功能）
+│   │   └── create.html       # 发布游记页（图片上传）
+│   │
+│   ├── itinerary/            # 行程页面
+│   │   └── plan.html         # 行程规划页（创建行程、添加景点/酒店）
+│   │
+│   ├── recommend/            # 推荐页面
+│   │   └── index.html        # 智能推荐页
+│   │
+│   └── admin/                # 管理后台页面
+│       ├── base.html         # 后台基础模板（侧边栏、顶部导航）
+│       ├── dashboard.html    # 仪表盘（数据概览+图表）
+│       ├── users.html        # 用户管理（搜索、启用/禁用、行为记录）
+│       ├── scenic.html       # 景点管理（增删改查）
+│       ├── hotels.html       # 酒店管理（增删改查）
+│       ├── foods.html        # 美食管理（增删改查）
+│       ├── travel_notes.html # 游记管理（审核通过/拒绝、删除）
+│       ├── comments.html     # 评论管理（查看、删除）
+│       ├── orders.html       # 订单管理（查看、确认、状态筛选）
+│       ├── feedbacks.html    # 反馈管理（查看评分和内容）
+│       └── stats.html        # 数据统计（多维度图表展示）
+│
+└── static/                   # 静态资源目录
+    ├── css/
+    │   └── style.css         # 全局样式文件
+    ├── js/
+    │   └── main.js           # 全局JS（登录状态检查、搜索、分页）
+    └── images/
+        ├── default_avatar.svg # 默认用户头像
+        └── img_fallback.svg   # 图片加载失败的兜底图
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+三、数据库设计（12张数据表）
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+所有数据模型定义在 app/models.py 文件中。
+
+【1】users（用户表）
+    字段：id, username, password_hash, email, phone, avatar, role, is_active, created_at
+    说明：存储所有用户信息。role 字段区分 admin（管理员）和 user（普通用户）。
+          密码使用 Werkzeug 的 generate_password_hash 加密存储，不存明文。
+
+【2】scenic_spots（景点表）
+    字段：id, name, category, description, address, province, city, price, rating,
+          image_url, images, visit_count, is_active, created_at
+    说明：存储景点信息。category 包括自然风光、人文古迹、海岛风情等分类。
+          visit_count 记录浏览次数，用于热门排序。
+
+【3】hotels（酒店表）
+    字段：id, name, description, address, province, city, price_min, price_max,
+          rating, image_url, phone, is_active, created_at
+    说明：存储酒店信息。price_min 和 price_max 表示价格范围。
+
+【4】foods（美食表）
+    字段：id, name, category, description, address, province, city, price,
+          rating, image_url, is_active, created_at
+    说明：存储美食信息。price 为人均消费价格。
+
+【5】travel_notes（游记表）
+    字段：id, user_id, title, content, images, view_count, status, created_at
+    说明：用户发布的游记。status 有三种状态：
+          pending（待审核）、approved（已通过）、rejected（已拒绝）。
+          images 字段存储图片URL，多张用逗号分隔。
+
+【6】comments（评论表）
+    字段：id, user_id, travel_note_id, content, created_at
+    说明：游记下的评论，关联用户和游记。
+
+【7】orders（订单表）
+    字段：id, user_id, item_type, item_id, item_name, date_start, date_end,
+          guests, amount, status, created_at
+    说明：景点门票和酒店预订订单。item_type 为 scenic 或 hotel。
+          status 有：pending（待确认）、confirmed（已确认）、cancelled（已取消）。
+
+【8】itineraries（行程表）
+    字段：id, user_id, name, start_date, end_date, created_at
+    说明：用户创建的行程计划。
+
+【9】itinerary_items（行程项目表）
+    字段：id, itinerary_id, item_type, item_id, item_name, day_number, sort_order
+    说明：行程中的具体项目（景点或酒店），day_number 表示第几天。
+
+【10】user_behaviors（用户行为表）
+    字段：id, user_id, scenic_id, action_type, created_at
+    说明：记录用户浏览、点击、收藏等行为，用于智能推荐算法。
+          action_type 包括：click（点击）、browse（浏览）、favorite（收藏）。
+
+【11】favorites（收藏表）
+    字段：id, user_id, scenic_id, created_at
+    说明：用户收藏的景点，user_id 和 scenic_id 联合唯一。
+
+【12】feedbacks（反馈表）
+    字段：id, user_id, rating, content, created_at
+    说明：用户提交的意见反馈，rating 为1-5星评分。
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+四、后端核心代码说明
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+【4.1】应用工厂 app/__init__.py
+
+    create_app() 函数是 Flask 应用工厂，负责：
+    - 创建 Flask 应用实例，配置模板和静态文件目录
+    - 加载配置（数据库URI、密钥等）
+    - 初始化数据库（SQLAlchemy）和用户认证（Flask-Login）
+    - 注册所有 Blueprint（蓝图，即各模块路由）
+    - 自动创建数据库表（db.create_all()）
+    - 配置未登录跳转处理：API请求返回JSON，页面请求跳转登录页
+
+
+【4.2】认证模块 app/api/auth.py
+
+    路由                          方法     功能
+    /login                       GET      登录页面
+    /register                    GET      注册页面
+    /api/auth/login              POST     登录接口（验证密码，创建会话）
+    /api/auth/register           POST     注册接口（创建用户，密码加密）
+    /api/auth/logout             POST     登出接口（清除会话）
+    /api/auth/current_user       GET      获取当前登录用户信息
+    /api/auth/profile            PUT      更新个人信息
+
+    登录流程：
+    前端提交用户名密码 → 后端查询用户表 → 验证密码哈希 → 检查账户状态
+    → 调用 login_user() 创建会话 → 返回用户信息（含 role 字段）
+    → 前端根据 role 决定跳转（admin 跳转 /admin，user 跳转 /）
+
+
+【4.3】景点模块 app/api/scenic.py
+
+    路由                                    方法     功能
+    /api/scenic                            GET      景点列表（支持分页、搜索、分类筛选、排序）
+    /api/scenic/<id>                       GET      景点详情（含是否已收藏状态）
+    /api/scenic/hot                        GET      热门景点（按访问量排序）
+    /api/scenic/<id>/favorite              POST     收藏/取消收藏（切换状态）
+    /api/scenic/favorites                  GET      获取当前用户的收藏列表
+
+    景点列表支持的查询参数：
+    - page / per_page：分页
+    - keyword：按名称搜索（模糊匹配）
+    - category：按分类筛选
+    - sort：排序方式（rating_desc/price_asc/price_desc/visit_desc）
+
+
+【4.4】酒店模块 app/api/hotel.py
+
+    路由                          方法     功能
+    /api/hotel                   GET      酒店列表（分页、搜索、排序）
+    /api/hotel/<id>              GET      酒店详情
+
+    查询参数与景点类似，排序支持按评分和价格排序。
+
+
+【4.5】美食模块 app/api/food.py
+
+    路由                          方法     功能
+    /api/food                    GET      美食列表（分页、搜索、分类筛选、排序）
+    /api/food/<id>               GET      美食详情
+
+
+【4.6】游记模块 app/api/travel_note.py
+
+    路由                          方法     功能
+    /api/travel_note             GET      游记列表（分页、搜索、我的游记筛选）
+    /api/travel_note/<id>        GET      游记详情（含评论列表，浏览量+1）
+    /api/travel_note             POST     发布游记（需登录，状态设为pending待审核）
+    /api/travel_note/<id>        PUT      编辑游记（仅作者或管理员可操作）
+    /api/travel_note/<id>        DELETE   删除游记（仅作者或管理员可操作）
+    /api/comment                 POST     发表评论
+    /api/comment/<id>            DELETE   删除评论
+    /api/upload                  POST     上传图片（保存到 static/uploads/）
+
+    游记发布流程：
+    用户填写标题和内容 → 上传图片获取URL → 提交游记（status=pending）
+    → 管理员在后台审核 → 通过后显示在游记列表中
+
+
+【4.7】行程模块 app/api/itinerary.py
+
+    路由                                        方法     功能
+    /api/itinerary                              GET      获取我的所有行程
+    /api/itinerary/<id>                         GET      行程详情（含所有项目）
+    /api/itinerary                              POST     创建新行程
+    /api/itinerary/<id>                         DELETE   删除行程（级联删除项目）
+    /api/itinerary/<id>/item                    POST     向行程添加项目（景点/酒店）
+    /api/itinerary/<id>/item/<item_id>          DELETE   从行程删除项目
+
+
+【4.8】订单模块 app/api/order.py
+
+    路由                              方法     功能
+    /api/order                       GET      获取我的订单列表（分页）
+    /api/order                       POST     创建订单（景点门票/酒店预订）
+    /api/order/<id>/cancel           POST     取消订单
+
+    预订流程：
+    用户在景点/酒店详情页点击预订 → 填写日期、人数/房间数 → 前端动态计算价格
+    → 提交订单（status=pending）→ 管理员在后台确认订单
+
+
+【4.9】推荐模块 app/api/recommend.py + app/services/recommend.py
+
+    路由                                    方法     功能
+    /api/recommend                         GET      获取推荐景点
+    /api/recommend/similar/<scenic_id>     GET      获取相似景点
+
+    推荐算法说明（app/services/recommend.py）：
+
+    采用 基于内容的协同过滤推荐算法（Content-Based Filtering）：
+
+    1. 未登录用户 → 返回热门景点（按访问量排序）
+
+    2. 已登录用户 → 个性化推荐：
+       (1) 查询用户的浏览、点击、收藏行为记录
+       (2) 为每个交互景点计算权重：
+           - 点击(click) = 1分
+           - 浏览(browse) = 0.5分
+           - 收藏(favorite) = 3分
+       (3) 使用 TF-IDF 将景点文本（名称+分类+省份+城市+描述）向量化
+       (4) 根据用户交互权重，加权计算用户偏好向量
+       (5) 使用余弦相似度计算用户偏好与所有候选景点的相似度
+       (6) 排除已交互的景点，返回相似度最高的 N 个景点
+
+    3. 相似景点推荐：
+       (1) 对目标景点和所有景点进行 TF-IDF 向量化
+       (2) 计算目标景点与所有景点的余弦相似度
+       (3) 返回相似度最高的 N 个景点
+
+
+【4.10】管理后台 app/api/admin.py
+
+    该文件包含管理后台的所有页面路由和 API 接口。
+
+    ---- 页面路由 ----
+    /admin              → 仪表盘
+    /admin/users        → 用户管理
+    /admin/scenic       → 景点管理
+    /admin/hotels       → 酒店管理
+    /admin/foods        → 美食管理
+    /admin/travel_notes → 游记管理
+    /admin/comments     → 评论管理
+    /admin/orders       → 订单管理
+    /admin/feedbacks    → 反馈管理
+    /admin/stats        → 数据统计
+
+    ---- API 接口 ----
+
+    用户管理：
+    GET    /api/admin/users                    查询用户列表（分页、搜索）
+    POST   /api/admin/users/<id>/toggle        启用/禁用用户
+    GET    /api/admin/users/<id>/behaviors     查看用户行为记录
+
+    景点管理（完整 CRUD）：
+    GET    /api/admin/scenic                   查询景点列表
+    POST   /api/admin/scenic                   添加景点
+    PUT    /api/admin/scenic/<id>              编辑景点
+    DELETE /api/admin/scenic/<id>              删除景点
+
+    酒店管理（完整 CRUD）：
+    GET    /api/admin/hotels                   查询酒店列表
+    POST   /api/admin/hotels                   添加酒店
+    PUT    /api/admin/hotels/<id>              编辑酒店
+    DELETE /api/admin/hotels/<id>              删除酒店
+
+    美食管理（完整 CRUD）：
+    GET    /api/admin/foods                    查询美食列表
+    POST   /api/admin/foods                    添加美食
+    PUT    /api/admin/foods/<id>               编辑美食
+    DELETE /api/admin/foods/<id>               删除美食
+
+    游记管理：
+    GET    /api/admin/travel_notes             查询游记列表（支持状态筛选）
+    POST   /api/admin/travel_notes/<id>/review 审核游记（通过/拒绝）
+    DELETE /api/admin/travel_notes/<id>        删除游记
+
+    评论管理：
+    GET    /api/admin/comments                 查询评论列表
+    DELETE /api/admin/comments/<id>            删除评论
+
+    订单管理：
+    GET    /api/admin/orders                   查询订单列表（支持状态筛选）
+    POST   /api/admin/orders/<id>/confirm      确认订单
+
+    反馈管理：
+    GET    /api/admin/feedbacks                查询反馈列表
+
+    数据统计：
+    GET    /api/admin/stats/overview           平台总览（各表数据量）
+    GET    /api/admin/stats/daily_register     每日注册人数统计
+    GET    /api/admin/stats/hot_scenic         热门景点访问量排行
+    GET    /api/admin/stats/daily_notes        每日游记发布量统计
+
+    权限控制：
+    所有管理后台 API 都通过 @admin_required 装饰器保护，
+    该装饰器检查当前用户是否已登录且 role 为 admin。
+
+
+【4.11】页面路由 app/api/pages.py
+
+    该文件定义用户端所有页面的路由：
+    /                    首页（管理员自动跳转 /admin）
+    /destination         景点列表页
+    /scenic/<id>         景点详情页
+    /food                美食列表页
+    /food/<id>           美食详情页
+    /hotel               酒店列表页
+    /hotel/<id>          酒店详情页
+    /travel_notes        游记列表页
+    /travel_note/<id>    游记详情页
+    /travel_note/create  发布游记页（需登录）
+    /itinerary           行程规划页（需登录）
+    /recommend           智能推荐页
+    /favorites           我的收藏页（需登录）
+    /orders              我的订单页（需登录）
+    /feedback            意见反馈页（需登录）
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+五、前端代码说明
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+【5.1】模板架构
+
+    用户端：所有页面继承 base.html，包含统一的导航栏、页脚、公共CSS/JS。
+    管理端：所有页面继承 admin/base.html，包含侧边栏和后台导航。
+    登录/注册页：独立全屏页面，不继承任何基础模板。
+
+    数据加载方式：页面通过 fetch() 调用后端 API，获取 JSON 数据后
+    用 JavaScript 动态渲染到页面上（DOM操作）。
+
+
+【5.2】全局 JS —— static/js/main.js
+
+    checkLoginStatus()：页面加载时检查用户登录状态
+        - 已登录：隐藏登录/注册按钮，显示用户名下拉菜单
+        - 管理员：额外显示"管理后台"入口
+
+    doLogout()：退出登录，调用登出API后跳转首页
+
+    doSearch()：全局搜索，跳转到目的地列表页并传递关键词
+
+    buildPagination()：通用分页组件生成函数
+
+    图片错误处理：全局监听img加载失败，自动替换为兜底SVG图
+
+
+【5.3】全局 CSS —— static/css/style.css
+
+    采用 CSS 变量定义主题色：
+    --primary: #0d9488（青绿色主色调）
+    --secondary: #06b6d4（浅青色辅色调）
+    --accent: #f59e0b（橙色强调色）
+
+    主要样式模块：
+    - 导航栏样式（渐变背景、毛玻璃效果）
+    - 卡片样式（景点/酒店/美食卡片的悬浮动效）
+    - 按钮样式（渐变色、悬浮动效）
+    - 表单样式（输入框聚焦边框色）
+    - 分页样式
+    - 管理后台侧边栏样式
+    - 响应式适配
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+六、核心功能流程说明
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+【流程1】用户注册 → 登录 → 浏览景点
+
+    注册页填写信息 → POST /api/auth/register（密码加密存储到数据库）
+    → 自动登录 → 跳转首页 → 首页加载热门景点和推荐
+    → 点击景点卡片 → 进入详情页 → 访问量+1写入数据库
+    → 记录用户浏览行为到 user_behaviors 表
+
+【流程2】收藏景点 → 查看收藏
+
+    景点详情页点击"收藏" → POST /api/scenic/<id>/favorite
+    → 插入 favorites 表 + 记录行为到 user_behaviors 表
+    → 按钮变为"已收藏"（红色实心）
+    → 用户菜单点击"我的收藏" → GET /api/scenic/favorites → 展示收藏列表
+
+【流程3】预订景点/酒店 → 查看订单
+
+    详情页点击"立即预订" → 弹出预订弹窗
+    → 选择日期、人数/房间数 → 前端动态计算价格
+    → 点击"确认预订" → POST /api/order（创建订单，状态pending）
+    → 用户菜单"我的订单" → 查看/取消订单
+    → 管理员后台"订单管理" → 确认订单（状态变为confirmed）
+
+【流程4】发布游记 → 审核 → 展示
+
+    用户点击"发布游记" → 填写标题、内容 → 上传图片到 /api/upload
+    → 提交 → POST /api/travel_note（状态pending，待审核）
+    → 管理员后台"游记管理" → 查看待审核游记 → 点击"通过"
+    → 游记出现在前台列表中 → 其他用户可查看和评论
+
+【流程5】行程规划
+
+    用户点击导航"行程" → 点击"新建行程" → 填写名称和日期
+    → 在行程卡片中点击"添加" → 选择景点或酒店 → 设置天数
+    → 项目添加到对应天数下 → 可随时删除项目或整个行程
+
+【流程6】智能推荐
+
+    用户浏览景点时 → 自动记录浏览行为
+    → 访问推荐页面 → 调用推荐API → 推荐算法基于用户历史行为
+    → 使用 TF-IDF + 余弦相似度 计算推荐 → 返回个性化景点列表
+
+【流程7】管理后台数据管理
+
+    景点/酒店/美食管理：管理员添加/编辑/删除 → 数据实时写入数据库
+    → 用户端立即可见更新后的数据
+    用户管理：管理员禁用用户 → 该用户无法登录
+    订单管理：管理员确认订单 → 用户端订单状态变为已确认
+    数据统计：图表数据来自数据库实时查询
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+七、安全设计
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+    1. 密码安全：使用 Werkzeug 的 pbkdf2 算法对密码进行哈希加密，
+       数据库中不存储明文密码。
+
+    2. 会话管理：使用 Flask-Login 管理用户会话，基于 cookie 的安全会话。
+
+    3. 权限控制：
+       - @login_required：需要登录才能访问的接口
+       - @admin_required：需要管理员权限的接口
+       - API 层面检查资源归属（如删除游记时验证是否为作者）
+
+    4. 文件上传：限制上传文件类型（仅 png/jpg/jpeg/gif/webp），
+       使用安全文件名处理，限制最大上传大小（16MB）。
+
+    5. SQL注入防护：使用 SQLAlchemy ORM 操作数据库，自动参数化查询。
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+八、第三方库说明
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+    Flask==3.0.0           Python Web 框架，处理HTTP请求和路由
+    Flask-SQLAlchemy==3.1.1 数据库ORM，将Python对象映射到数据库表
+    Flask-Login==0.6.3     用户认证和会话管理
+    Flask-CORS==4.0.0      跨域资源共享支持
+    PyMySQL==1.1.0         MySQL 数据库驱动
+    Werkzeug==3.0.1        密码加密和HTTP工具库
+    scikit-learn>=1.5.0    机器学习库（TF-IDF和余弦相似度计算）
+    numpy>=1.26.0          科学计算库（向量运算）
+    Pillow>=10.1.0         图片处理库
+    cryptography>=41.0.0   加密库（数据库连接加密）
+
+    前端CDN引用（无需本地安装）：
+    Bootstrap 5.3.0        响应式前端框架
+    Bootstrap Icons 1.11.0 图标库
+    Chart.js 4.4.0         数据图表可视化库
+
+
+==============================================================================
+                          代码说明文档结束
+==============================================================================

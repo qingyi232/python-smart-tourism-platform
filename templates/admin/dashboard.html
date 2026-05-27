@@ -1,0 +1,37 @@
+{% extends "admin/base.html" %}
+{% block title %}仪表盘{% endblock %}
+{% block content %}
+<h3 class="fw-bold mb-4"><i class="bi bi-speedometer2 me-2"></i>仪表盘</h3>
+<div class="row g-4 mb-4" id="overview">
+    <div class="col-md-4 col-lg-2"><div class="card text-center p-3 shadow-sm border-0 bg-primary text-white"><i class="bi bi-people fs-2"></i><h4 id="ov_user">0</h4><small>用户数</small></div></div>
+    <div class="col-md-4 col-lg-2"><div class="card text-center p-3 shadow-sm border-0 bg-success text-white"><i class="bi bi-geo-alt fs-2"></i><h4 id="ov_scenic">0</h4><small>景点数</small></div></div>
+    <div class="col-md-4 col-lg-2"><div class="card text-center p-3 shadow-sm border-0 bg-info text-white"><i class="bi bi-building fs-2"></i><h4 id="ov_hotel">0</h4><small>酒店数</small></div></div>
+    <div class="col-md-4 col-lg-2"><div class="card text-center p-3 shadow-sm border-0 bg-warning text-dark"><i class="bi bi-cup-hot fs-2"></i><h4 id="ov_food">0</h4><small>美食数</small></div></div>
+    <div class="col-md-4 col-lg-2"><div class="card text-center p-3 shadow-sm border-0 bg-danger text-white"><i class="bi bi-journal fs-2"></i><h4 id="ov_note">0</h4><small>游记数</small></div></div>
+    <div class="col-md-4 col-lg-2"><div class="card text-center p-3 shadow-sm border-0 bg-secondary text-white"><i class="bi bi-cart fs-2"></i><h4 id="ov_order">0</h4><small>订单数</small></div></div>
+</div>
+<div class="row g-4">
+    <div class="col-md-6"><div class="card shadow-sm"><div class="card-header fw-bold">每日用户注册趋势</div><div class="card-body"><canvas id="regChart" height="250"></canvas></div></div></div>
+    <div class="col-md-6"><div class="card shadow-sm"><div class="card-header fw-bold">热门景点TOP10</div><div class="card-body"><canvas id="hotChart" height="250"></canvas></div></div></div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script src="https://cdn.bootcdn.net/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded',function(){
+    fetch('/api/admin/stats/overview').then(r=>r.json()).then(res=>{
+        if(res.code===200){const d=res.data;document.getElementById('ov_user').textContent=d.user_count;document.getElementById('ov_scenic').textContent=d.scenic_count;document.getElementById('ov_hotel').textContent=d.hotel_count;document.getElementById('ov_food').textContent=d.food_count;document.getElementById('ov_note').textContent=d.note_count;document.getElementById('ov_order').textContent=d.order_count;}
+    });
+    fetch('/api/admin/stats/daily_register?days=7').then(r=>r.json()).then(res=>{
+        if(res.code===200){
+            new Chart(document.getElementById('regChart'),{type:'line',data:{labels:res.data.map(d=>d.date),datasets:[{label:'注册人数',data:res.data.map(d=>d.count),borderColor:'#3498db',backgroundColor:'rgba(52,152,219,0.1)',fill:true,tension:0.3}]},options:{responsive:true,plugins:{legend:{display:false}}}});
+        }
+    });
+    fetch('/api/admin/stats/hot_scenic?limit=10').then(r=>r.json()).then(res=>{
+        if(res.code===200){
+            new Chart(document.getElementById('hotChart'),{type:'bar',data:{labels:res.data.map(d=>d.name),datasets:[{label:'访问量',data:res.data.map(d=>d.visit_count),backgroundColor:'#e74c3c'}]},options:{responsive:true,indexAxis:'y',plugins:{legend:{display:false}}}});
+        }
+    });
+});
+</script>
+{% endblock %}
